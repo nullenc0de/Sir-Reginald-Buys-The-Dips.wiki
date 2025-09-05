@@ -1,4 +1,3 @@
-Welcome to the Sir-Reginald-Buys-The-Dips wiki!
 # AI-Driven Trading System - Complete Wiki
 
 A comprehensive guide to understanding, deploying, and maintaining a production-grade AI-powered algorithmic trading system.
@@ -8,15 +7,16 @@ A comprehensive guide to understanding, deploying, and maintaining a production-
 1. [System Overview](#system-overview)
 2. [Architecture Deep Dive](#architecture-deep-dive)
 3. [Installation & Setup](#installation--setup)
-4. [Configuration Guide](#configuration-guide)
-5. [Trading Strategies](#trading-strategies)
-6. [Safety Systems](#safety-systems)
-7. [Monitoring & Alerting](#monitoring--alerting)
-8. [API Integration](#api-integration)
-9. [Troubleshooting](#troubleshooting)
-10. [Advanced Topics](#advanced-topics)
-11. [Performance Analysis](#performance-analysis)
-12. [Security Considerations](#security-considerations)
+4. [Ollama AI Setup & Configuration](#ollama-ai-setup--configuration)
+5. [Configuration Guide](#configuration-guide)
+6. [Trading Strategies](#trading-strategies)
+7. [Safety Systems](#safety-systems)
+8. [Monitoring & Alerting](#monitoring--alerting)
+9. [API Integration](#api-integration)
+10. [Troubleshooting](#troubleshooting)
+11. [Advanced Topics](#advanced-topics)
+12. [Performance Analysis](#performance-analysis)
+13. [Security Considerations](#security-considerations)
 
 ---
 
@@ -52,12 +52,12 @@ The trading system has undergone a comprehensive emergency stop system overhaul,
 
 #### 🚨 Critical Fixes Implemented
 - **✅ Emergency Stop Execution Fixed**: Emergency stops now actually execute when triggered (previously logging false success)
-- **✅ API Response Validation**: Fixed all `if response:` patterns to `if response and response.success:` across the codebase
+- **✅ API Response Validation**: Fixed all `if response:` patterns to `if response and response.success:` across the codebase  
 - **✅ Order Conflict Resolution**: System automatically cancels existing orders before emergency execution to prevent "insufficient qty" errors
 - **✅ HTTP Status Code Handling**: Fixed HTTP 204 (No Content) responses being treated as errors for order cancellations
 - **✅ JSON Serialization**: Fixed datetime serialization errors in emergency shutdown reports
 
-#### 🛡️ Enhanced Safety Features
+#### 🛡️ Enhanced Safety Features  
 - **Protection Detection**: Intelligent detection of already-protected positions to prevent redundant orders
 - **Detailed Error Reporting**: Emergency stops now provide specific failure reasons instead of generic errors
 - **Order Lifecycle Management**: Comprehensive tracking from order submission through execution with proper error handling
@@ -136,7 +136,7 @@ These improvements ensure the emergency stop system actually works when needed, 
 **Critical Features (v2.0)**:
 - **Enhanced HTTP Status Handling**: Proper support for HTTP 201 (Created) and 204 (No Content) as success responses
 - **Unified ApiResponse Objects**: All API operations return consistent ApiResponse objects for reliable error checking
-- **Intelligent Error Classification**: Detailed error categorization with specific handling for PDT violations and order conflicts
+- **Intelligent Error Classification**: Detailed error categorization with specific handling for PDT violations and order conflicts  
 - **Rate Limiting with Safety Margins**: Configurable thresholds (200 req/min default) with 80% utilization cap
 - **Stale Data Protection**: Automatic rejection of quotes older than 15 minutes to prevent bad trades
 - **SIP Data Graceful Handling**: Smart fallback for free tier data limitations without spamming logs
@@ -178,14 +178,14 @@ These improvements ensure the emergency stop system actually works when needed, 
 
 **Key Responsibilities**:
 - Create and submit bracket orders (entry + stop + profit target)
-- Execute emergency stops with automatic order conflict resolution
+- Execute emergency stops with automatic order conflict resolution  
 - Monitor order status and handle partial fills
 - Perform multi-attempt liquidation with detailed error reporting
 - Track fill prices and slippage with comprehensive logging
 
 **Critical Features (v2.0)**:
 - **Emergency Stop System v2.0**: Automatic cancellation of existing orders before emergency execution
-- **Order Conflict Resolution**: Intelligent handling of "insufficient qty available" scenarios
+- **Order Conflict Resolution**: Intelligent handling of "insufficient qty available" scenarios  
 - **Robust API Response Handling**: All order operations use proper ApiResponse validation
 - **Enhanced Error Reporting**: Detailed error messages with specific failure analysis
 - **Multi-Attempt Execution**: Retry logic with exponential backoff for broker state issues
@@ -332,6 +332,565 @@ Expected output:
 
 ---
 
+## Ollama AI Setup & Configuration
+
+### What is Ollama?
+
+Ollama is a local AI inference engine that allows you to run large language models directly on your machine. The trading system uses Ollama with the Llama3 13B model to provide intelligent market analysis, strategy evaluation, and trading decision support without relying on external API services.
+
+### Why Use Ollama for Trading?
+
+- **Privacy**: All AI analysis happens locally - no data sent to external services
+- **Cost-Effective**: No API costs for AI inference once set up
+- **Reliability**: No dependency on external AI service uptime
+- **Customization**: Full control over model parameters and responses
+- **Security**: Trading data and analysis remain on your local system
+
+### System Requirements for Ollama
+
+**Minimum Requirements**:
+- **RAM**: 16GB minimum (32GB recommended for Llama3 13B)
+- **CPU**: 8+ cores recommended for reasonable inference speed
+- **Storage**: 25GB free space for Llama3 13B model
+- **OS**: Linux, macOS, or Windows
+
+**Performance Expectations**:
+- **16GB RAM**: Can run Llama3 8B smoothly, 13B will be slow
+- **32GB RAM**: Optimal for Llama3 13B with good response times
+- **64GB RAM**: Can run larger models or multiple models simultaneously
+
+### Installation Process
+
+#### Option 1: Automatic Installation (Recommended)
+```bash
+# Use the provided setup script
+chmod +x setup.sh
+./setup.sh
+
+# The script will automatically:
+# 1. Install Ollama
+# 2. Start the Ollama service
+# 3. Download Llama3 13B model
+# 4. Configure environment variables
+```
+
+#### Option 2: Manual Installation
+
+**Step 1: Install Ollama**
+```bash
+# Linux & macOS
+curl -fsSL https://ollama.ai/install.sh | sh
+
+# Windows (PowerShell)
+# Visit https://ollama.ai/download and download the installer
+```
+
+**Step 2: Start Ollama Service**
+```bash
+# Start the Ollama service (runs on localhost:11434 by default)
+ollama serve
+
+# Or run in background
+ollama serve &
+
+# Check if service is running
+curl http://localhost:11434/api/version
+```
+
+**Step 3: Download AI Model**
+```bash
+# Download Llama3 13B (recommended for trading analysis)
+ollama pull llama3:13b
+
+# Alternative models for different hardware:
+ollama pull llama3:8b          # For systems with 16GB RAM
+ollama pull mistral:7b         # Lighter alternative
+ollama pull codellama:13b      # For code analysis tasks
+```
+
+**Step 4: Verify Installation**
+```bash
+# List installed models
+ollama list
+
+# Test model with a simple query
+ollama run llama3:13b "Analyze the current market sentiment for AAPL stock"
+```
+
+### Model Selection Guide
+
+#### Llama3 13B (Default - Recommended)
+```bash
+ollama pull llama3:13b
+```
+- **Best For**: Comprehensive market analysis and trading insights
+- **RAM Required**: 24GB minimum, 32GB optimal
+- **Strengths**: Excellent reasoning, nuanced financial analysis
+- **Trade-off**: Slower inference on lower-end hardware
+
+#### Llama3 8B (Budget Option)
+```bash
+ollama pull llama3:8b
+```
+- **Best For**: Systems with limited RAM (16-24GB)
+- **RAM Required**: 16GB minimum
+- **Strengths**: Faster inference, still capable analysis
+- **Trade-off**: Less detailed analysis than 13B model
+
+#### Model Performance Comparison
+| Model | RAM Usage | Inference Speed | Analysis Quality | Best Use Case |
+|-------|-----------|----------------|------------------|---------------|
+| Llama3 13B | 24-32GB | Slower | Excellent | Production trading |
+| Llama3 8B | 16-24GB | Faster | Very Good | Resource-constrained systems |
+| Mistral 7B | 12-16GB | Fastest | Good | Development/testing |
+
+### Configuration in Trading System
+
+#### Environment Variables
+```bash
+# Add to your .env file
+OLLAMA_URL=http://localhost:11434
+AI_MODEL=llama3:13b
+AI_CONFIDENCE_THRESHOLD=0.65
+AI_ANALYSIS_TIMEOUT=30
+```
+
+#### Config.py Settings
+```python
+# AI Configuration
+AI_CONFIG = {
+    'ollama_url': 'http://localhost:11434',
+    'model_name': 'llama3:13b',
+    'confidence_threshold': 0.65,
+    'max_tokens': 1000,
+    'temperature': 0.1,          # Lower = more consistent
+    'timeout_seconds': 30,
+    'retry_attempts': 3,
+    'context_window': 4000
+}
+
+# Model-specific optimizations
+MODEL_CONFIGS = {
+    'llama3:13b': {
+        'optimal_temperature': 0.1,
+        'max_context': 4000,
+        'recommended_timeout': 30
+    },
+    'llama3:8b': {
+        'optimal_temperature': 0.15,
+        'max_context': 3000,
+        'recommended_timeout': 20
+    }
+}
+```
+
+### Service Management
+
+#### Starting Ollama Service
+```bash
+# Method 1: Direct command
+ollama serve
+
+# Method 2: Background process
+nohup ollama serve > ollama.log 2>&1 &
+
+# Method 3: Systemd service (Linux)
+sudo systemctl enable ollama
+sudo systemctl start ollama
+```
+
+#### Monitoring Service Health
+```bash
+# Check if Ollama is running
+ps aux | grep ollama
+
+# Check port availability
+netstat -tlnp | grep 11434
+
+# Test API endpoint
+curl -X POST http://localhost:11434/api/generate \
+  -H "Content-Type: application/json" \
+  -d '{"model": "llama3:13b", "prompt": "Hello", "stream": false}'
+```
+
+#### Service Auto-Start Configuration
+
+**Linux (systemd)**:
+```bash
+# Create service file
+sudo tee /etc/systemd/system/ollama.service > /dev/null <<EOF
+[Unit]
+Description=Ollama AI Service
+After=network.target
+
+[Service]
+Type=simple
+User=ollama
+ExecStart=/usr/local/bin/ollama serve
+Restart=always
+RestartSec=5
+Environment="OLLAMA_HOST=0.0.0.0:11434"
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Enable and start
+sudo systemctl daemon-reload
+sudo systemctl enable ollama
+sudo systemctl start ollama
+```
+
+**macOS (LaunchAgent)**:
+```bash
+# Create launch agent
+mkdir -p ~/Library/LaunchAgents
+cat > ~/Library/LaunchAgents/com.ollama.server.plist <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.ollama.server</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/ollama</string>
+        <string>serve</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+</dict>
+</plist>
+EOF
+
+# Load the agent
+launchctl load ~/Library/LaunchAgents/com.ollama.server.plist
+```
+
+### Performance Optimization
+
+#### Hardware Optimization
+```bash
+# Check current resource usage
+ollama ps
+
+# Monitor system resources during inference
+htop
+# or
+watch -n 1 'ps aux | grep ollama; free -h; nvidia-smi'
+```
+
+#### Model Performance Tuning
+```python
+# In your trading system configuration
+OLLAMA_PERFORMANCE_CONFIG = {
+    'numa_topology': True,          # Use NUMA-aware memory allocation
+    'thread_count': 8,              # Match to your CPU cores
+    'gpu_acceleration': True,       # Use GPU if available
+    'memory_lock': True,           # Lock model in memory
+    'batch_size': 1,               # Process one request at a time for trading
+    'context_size': 2048           # Optimize for trading analysis length
+}
+```
+
+#### GPU Acceleration (Optional)
+```bash
+# Check GPU compatibility
+nvidia-smi
+
+# Install CUDA support (if using NVIDIA GPU)
+# Ollama will automatically use GPU if available
+ollama run llama3:13b --gpu
+```
+
+### Integration with Trading System
+
+#### AI Analysis Pipeline
+```python
+class OllamaAnalyzer:
+    def __init__(self, config):
+        self.ollama_url = config['ollama_url']
+        self.model_name = config['model_name']
+        self.session = aiohttp.ClientSession()
+    
+    async def analyze_market_opportunity(self, symbol, market_data):
+        prompt = self._create_analysis_prompt(symbol, market_data)
+        
+        try:
+            response = await self._query_ollama(prompt)
+            analysis = self._parse_ai_response(response)
+            return analysis
+        except Exception as e:
+            logger.error(f"Ollama analysis failed for {symbol}: {e}")
+            return self._fallback_analysis()
+    
+    async def _query_ollama(self, prompt):
+        payload = {
+            "model": self.model_name,
+            "prompt": prompt,
+            "stream": False,
+            "options": {
+                "temperature": 0.1,
+                "top_p": 0.9,
+                "max_tokens": 500
+            }
+        }
+        
+        async with self.session.post(
+            f"{self.ollama_url}/api/generate",
+            json=payload,
+            timeout=aiohttp.ClientTimeout(total=30)
+        ) as response:
+            result = await response.json()
+            return result.get('response', '')
+```
+
+#### Prompt Engineering for Trading
+```python
+def _create_analysis_prompt(self, symbol, market_data):
+    return f"""
+    As a professional quantitative analyst, analyze this trading opportunity:
+    
+    Symbol: {symbol}
+    Current Price: ${market_data['price']:.2f}
+    Price Change: {market_data['price_change']:.2%}
+    Volume: {market_data['volume']:,}
+    RSI: {market_data.get('rsi', 'N/A')}
+    
+    Market Context:
+    - SPY Performance: {market_data.get('spy_performance', 'N/A')}
+    - VIX Level: {market_data.get('vix', 'N/A')}
+    - Sector Performance: {market_data.get('sector_perf', 'N/A')}
+    
+    Provide analysis in this format:
+    RECOMMENDATION: [BUY/SELL/HOLD]
+    CONFIDENCE: [0-100]%
+    KEY_FACTORS: [2-3 main factors]
+    RISK_LEVEL: [LOW/MEDIUM/HIGH]
+    REASONING: [2-3 sentences]
+    
+    Be concise and data-driven.
+    """
+```
+
+### Troubleshooting Common Issues
+
+#### Issue 1: Ollama Service Won't Start
+**Symptoms**:
+```
+Error: Failed to connect to Ollama service
+Connection refused: http://localhost:11434
+```
+
+**Solutions**:
+```bash
+# Check if port is already in use
+lsof -i :11434
+
+# Kill existing processes
+pkill ollama
+
+# Start fresh
+ollama serve
+
+# Check logs
+tail -f ~/.ollama/logs/server.log
+```
+
+#### Issue 2: Model Download Fails
+**Symptoms**:
+```
+Error: Failed to pull model 'llama3:13b'
+Network timeout or connection error
+```
+
+**Solutions**:
+```bash
+# Check internet connectivity
+curl -I https://ollama.ai
+
+# Try downloading with verbose output
+OLLAMA_DEBUG=1 ollama pull llama3:13b
+
+# Alternative: Download in parts
+ollama pull llama3:8b  # Smaller model first
+ollama pull llama3:13b  # Then larger model
+```
+
+#### Issue 3: Insufficient Memory
+**Symptoms**:
+```
+Error: Not enough memory to load model
+OOM (Out of Memory) errors
+```
+
+**Solutions**:
+```bash
+# Check current memory usage
+free -h
+
+# Try smaller model
+ollama pull llama3:8b
+ollama run llama3:8b
+
+# Optimize system memory
+sudo sysctl vm.swappiness=10
+sudo sysctl vm.overcommit_memory=1
+```
+
+#### Issue 4: Slow Inference Times
+**Symptoms**:
+- AI responses taking >60 seconds
+- Trading system timeouts
+
+**Solutions**:
+```bash
+# Check CPU usage
+htop
+
+# Reduce model context size
+# In your config:
+AI_CONFIG['context_window'] = 2048  # Reduce from 4000
+
+# Use smaller, faster model
+ollama pull mistral:7b
+# Update config to use mistral:7b
+```
+
+#### Issue 5: Trading System Can't Connect to Ollama
+**Symptoms**:
+```
+ERROR - AI Analysis failed: Connection timeout
+WARNING - Falling back to basic strategy
+```
+
+**Diagnostic Steps**:
+```python
+# Test connection manually
+import aiohttp
+import asyncio
+
+async def test_ollama_connection():
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get('http://localhost:11434/api/version') as response:
+                if response.status == 200:
+                    print("✅ Ollama connection successful")
+                    data = await response.json()
+                    print(f"Version: {data}")
+                else:
+                    print(f"❌ Ollama returned status {response.status}")
+    except Exception as e:
+        print(f"❌ Connection failed: {e}")
+
+# Run the test
+asyncio.run(test_ollama_connection())
+```
+
+**Solutions**:
+```bash
+# Verify Ollama is running
+curl http://localhost:11434/api/version
+
+# Check firewall settings
+sudo ufw allow 11434
+
+# Restart trading system with debug logging
+OLLAMA_DEBUG=1 python main.py
+```
+
+### Model Management
+
+#### Updating Models
+```bash
+# Check for model updates
+ollama list
+
+# Update to latest version
+ollama pull llama3:13b
+
+# Remove old model versions
+ollama rm llama3:13b-old
+```
+
+#### Model Storage Management
+```bash
+# Check disk usage
+du -sh ~/.ollama
+
+# List all models with sizes
+ollama list
+
+# Remove unused models
+ollama rm model_name
+
+# Cleanup incomplete downloads
+ollama prune
+```
+
+#### Backup and Migration
+```bash
+# Export model for backup/transfer
+ollama save llama3:13b > llama3-13b-backup.tar
+
+# Import model from backup
+ollama load < llama3-13b-backup.tar
+
+# Copy models between systems
+rsync -av ~/.ollama/models/ user@remote:~/.ollama/models/
+```
+
+### Monitoring and Maintenance
+
+#### Health Checks
+```python
+async def check_ollama_health():
+    health_checks = {
+        'service_running': await check_service_status(),
+        'api_responsive': await test_api_endpoint(),
+        'model_loaded': await verify_model_availability(),
+        'memory_usage': check_memory_consumption(),
+        'response_time': await measure_inference_speed()
+    }
+    return health_checks
+
+async def automated_ollama_monitoring():
+    while True:
+        health = await check_ollama_health()
+        if not all(health.values()):
+            logger.warning(f"Ollama health check failed: {health}")
+            await attempt_service_recovery()
+        
+        await asyncio.sleep(300)  # Check every 5 minutes
+```
+
+#### Performance Metrics
+```bash
+# Monitor Ollama performance
+watch -n 1 'echo "=== Ollama Status ==="; \
+curl -s http://localhost:11434/api/ps | jq .; \
+echo ""; \
+echo "=== System Resources ==="; \
+free -h | grep Mem; \
+top -bn1 | grep ollama'
+```
+
+#### Log Management
+```bash
+# View Ollama logs
+tail -f ~/.ollama/logs/server.log
+
+# Rotate large log files
+logrotate -f /etc/logrotate.d/ollama
+
+# Archive old logs
+find ~/.ollama/logs -name "*.log" -mtime +7 -exec gzip {} \;
+```
+
+---
+
 ## Configuration Guide
 
 ### Core Configuration Files
@@ -348,7 +907,7 @@ API_CONFIG = {
     'retry_backoff_factor': 2
 }
 
-# Trading Configuration
+# Trading Configuration  
 TRADING_CONFIG = {
     'max_position_size': 0.10,          # 10% max per position
     'stop_loss_percent': 0.03,          # 3% stop loss
@@ -395,13 +954,13 @@ STRATEGY_CONFIG = {
     'momentum_threshold': 0.05,         # 5% price movement for momentum
     'mean_reversion_threshold': 0.15,   # 15% pullback for mean reversion
     'breakout_volume_multiplier': 2.0,  # 2x average volume for breakout
-
+    
     # Technical Indicators
     'rsi_oversold': 30,
     'rsi_overbought': 70,
     'macd_sensitivity': 0.02,
     'moving_average_periods': [10, 20, 50],
-
+    
     # Market Regime Detection
     'bull_market_threshold': 0.03,      # 3% weekly gain
     'bear_market_threshold': -0.03,     # 3% weekly loss
@@ -444,7 +1003,7 @@ AI_CONFIG = {
     'market_context_weight': 0.3,       # Weight of market conditions
     'technical_analysis_weight': 0.4,   # Weight of technical indicators
     'sentiment_analysis_weight': 0.3,   # Weight of market sentiment
-
+    
     # Analysis Parameters
     'lookback_days': 30,               # Days of historical data to analyze
     'analysis_refresh_minutes': 15,    # How often to refresh analysis
@@ -472,21 +1031,21 @@ The primary trading strategy that identifies stocks with strong momentum backed 
 def evaluate_momentum_opportunity(self, symbol, market_data):
     # Price momentum calculation
     price_change = (current_price - previous_close) / previous_close
-
+    
     # Volume analysis
     volume_ratio = current_volume / average_volume
-
+    
     # Technical indicators
     rsi_score = self.calculate_rsi_score(market_data)
     macd_score = self.calculate_macd_score(market_data)
-
+    
     # Combined confidence score
     confidence = (
         price_momentum_weight * price_score +
         volume_weight * volume_score +
         technical_weight * technical_score
     )
-
+    
     return confidence, trade_direction, reasoning
 ```
 
@@ -529,13 +1088,13 @@ def detect_breakout(self, symbol, market_data):
     # Identify key levels (support/resistance)
     resistance_level = self.find_resistance(market_data)
     support_level = self.find_support(market_data)
-
+    
     # Check for breakout
     if current_price > resistance_level * 1.01:  # 1% buffer
         return 'bullish_breakout'
     elif current_price < support_level * 0.99:
         return 'bearish_breakout'
-
+    
     return 'no_breakout'
 ```
 
@@ -565,17 +1124,17 @@ def validate_position_safety(self, symbol, quantity, price):
     # Position size validation
     position_value = quantity * price
     max_position_value = account_equity * TRADING_CONFIG['max_position_size']
-
+    
     if position_value > max_position_value:
         return False, "Position size exceeds limit"
-
+    
     # Risk per trade validation
     risk_per_trade = position_value * TRADING_CONFIG['stop_loss_percent']
     max_risk = account_equity * 0.02  # 2% max risk per trade
-
+    
     if risk_per_trade > max_risk:
         return False, "Risk per trade exceeds limit"
-
+    
     return True, "Position safety validated"
 ```
 
@@ -586,12 +1145,12 @@ def check_portfolio_risk(self):
     for position in active_positions:
         position_risk = abs(position.qty) * position.current_price * stop_loss_percent
         total_risk += position_risk
-
+    
     max_portfolio_risk = account_equity * RISK_CONFIG['max_portfolio_risk_percent']
-
+    
     if total_risk > max_portfolio_risk:
         return False, "Portfolio risk exceeds maximum"
-
+    
     return True, "Portfolio risk within limits"
 ```
 
@@ -601,14 +1160,14 @@ async def check_circuit_breaker(self, current_equity):
     if not hasattr(self, 'initial_account_value'):
         self.initial_account_value = current_equity
         return False
-
+    
     loss_percent = (self.initial_account_value - current_equity) / self.initial_account_value
-
+    
     if loss_percent >= TRADING_CONFIG['circuit_breaker_loss']:
         logger.critical(f"⚡ CIRCUIT BREAKER TRIGGERED: {loss_percent:.1%} loss")
         await self.emergency_liquidate_all()
         return True
-
+    
     return False
 ```
 
@@ -619,18 +1178,18 @@ async def check_circuit_breaker(self, current_equity):
 class PDTManager:
     def __init__(self):
         self.day_trades = []  # Track recent day trades
-
+        
     def would_be_day_trade(self, symbol, side):
         # Check if selling a position bought today
         today = datetime.now().date()
         bought_today = any(
-            trade.symbol == symbol and
-            trade.side == 'buy' and
-            trade.date == today
+            trade.symbol == symbol and 
+            trade.side == 'buy' and 
+            trade.date == today 
             for trade in self.recent_trades
         )
         return bought_today and side == 'sell'
-
+    
     def check_pdt_compliance(self, symbol, side):
         if self.would_be_day_trade(symbol, side):
             recent_day_trades = self.get_recent_day_trades()
@@ -647,7 +1206,7 @@ async def handle_unprotected_positions(self, positions):
     for position in positions:
         if not self.has_stop_loss(position.symbol):
             logger.critical(f"🚨 Naked position detected: {position.symbol}")
-
+            
             # Create emergency stop loss
             stop_price = self.calculate_emergency_stop(position)
             emergency_order = {
@@ -658,7 +1217,7 @@ async def handle_unprotected_positions(self, positions):
                 'stop_price': stop_price,
                 'time_in_force': 'gtc'
             }
-
+            
             await self.gateway.submit_order(emergency_order)
             logger.critical(f"✅ Emergency stop created: {position.symbol} @ ${stop_price}")
 ```
@@ -673,9 +1232,9 @@ async def monitor_system_health(self):
         'order_execution': await self.check_order_system(),
         'risk_systems': self.check_risk_system_status()
     }
-
+    
     failed_checks = [check for check, status in health_checks.items() if not status]
-
+    
     if failed_checks:
         logger.critical(f"🚨 SYSTEM HEALTH ALERT: Failed checks: {failed_checks}")
         await self.alerter.send_critical_alert(
@@ -754,7 +1313,7 @@ class AlertDelivery:
         timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         color_code = self.get_color_for_level(level)
         print(f"{color_code}[{timestamp}] {level}: {message}{Colors.RESET}")
-
+    
     async def send_email_alert(self, message, level, details=None):
         if level in ['CRITICAL', 'EMERGENCY']:
             subject = f"🚨 Trading System Alert - {level}"
@@ -762,7 +1321,7 @@ class AlertDelivery:
             if details:
                 body += f"Details: {details}\n"
             await self.email_client.send_email(subject, body)
-
+    
     async def send_sms_alert(self, message, level):
         if level == 'EMERGENCY':
             await self.sms_client.send_sms(
@@ -778,7 +1337,7 @@ class PerformanceTracker:
     def __init__(self):
         self.trades = []
         self.daily_snapshots = []
-
+    
     def calculate_performance_metrics(self):
         return {
             'total_trades': len(self.trades),
@@ -801,7 +1360,7 @@ def analyze_trade_performance(self):
     trades_by_strategy = self.group_trades_by_strategy()
     trades_by_symbol = self.group_trades_by_symbol()
     trades_by_time = self.group_trades_by_time()
-
+    
     return {
         'strategy_performance': {
             strategy: self.calculate_strategy_metrics(trades)
@@ -832,17 +1391,17 @@ class ResilientAlpacaGateway:
         self.session = None
         self.base_url = "https://paper-api.alpaca.markets"  # Paper trading
         self.data_url = "https://data.alpaca.markets"
-
+        
     async def initialize(self):
         headers = {
             'APCA-API-KEY-ID': API_CONFIG['alpaca_key_id'],
             'APCA-API-SECRET-KEY': API_CONFIG['alpaca_secret_key'],
             'Content-Type': 'application/json'
         }
-
+        
         timeout = aiohttp.ClientTimeout(total=30)
         self.session = aiohttp.ClientSession(headers=headers, timeout=timeout)
-
+        
         # Test connection
         test_response = await self._make_request('GET', '/v2/account')
         return test_response.success
@@ -853,17 +1412,17 @@ class ResilientAlpacaGateway:
 async def _enforce_rate_limits(self):
     async with self.rate_limit_lock:
         now = datetime.now()
-
+        
         # Clean old timestamps (older than 1 minute)
         cutoff_time = now - timedelta(minutes=1)
         self.request_timestamps = [
             ts for ts in self.request_timestamps if ts > cutoff_time
         ]
-
+        
         # Check if approaching rate limit (200 requests/minute)
         requests_per_minute = len(self.request_timestamps)
         max_requests = int(200 * 0.8)  # Use 80% of limit for safety
-
+        
         if requests_per_minute >= max_requests:
             sleep_time = 60 - (now - self.request_timestamps[0]).total_seconds()
             if sleep_time > 0:
@@ -877,7 +1436,7 @@ async def get_latest_quote(self, symbol):
     try:
         endpoint = f"/v2/stocks/{symbol}/quotes/latest"
         response = await self._make_data_request('GET', endpoint)
-
+        
         if response.success:
             raw_quote = response.data.get('quote')
             if raw_quote:
@@ -886,7 +1445,7 @@ async def get_latest_quote(self, symbol):
                 if self._is_stale_data(quote_time):
                     logger.warning(f"⚠️ STALE DATA: {symbol} quote is too old")
                     return None
-
+                
                 return {
                     'bid_price': raw_quote.get('bp', 0),
                     'ask_price': raw_quote.get('ap', 0),
@@ -908,9 +1467,9 @@ async def submit_order(self, order_data):
         if self.is_symbol_pdt_blocked(order_data['symbol']):
             logger.warning(f"Order blocked - PDT violation risk: {order_data['symbol']}")
             return None
-
+        
         response = await self._make_request('POST', '/v2/orders', data=order_data)
-
+        
         if response.success:
             logger.info(f"Order submitted: {order_data['symbol']} {order_data['side']} {order_data['qty']}")
             return self._parse_order_data(response.data)
@@ -920,7 +1479,7 @@ async def submit_order(self, order_data):
                 logger.error(f"PDT VIOLATION: {order_data['symbol']}")
                 self._add_pdt_blocked_symbol(order_data['symbol'])
             return None
-
+            
     except Exception as e:
         logger.error(f"Order submission error: {e}")
         return None
@@ -936,10 +1495,10 @@ def _is_stale_data(self, timestamp_str, max_age_minutes=15):
             timestamp = datetime.fromisoformat(timestamp_str.replace('Z', '+00:00'))
         else:
             timestamp = datetime.fromtimestamp(timestamp_str)
-
+        
         now = datetime.now(timestamp.tzinfo) if timestamp.tzinfo else datetime.now()
         age_minutes = (now - timestamp).total_seconds() / 60
-
+        
         return age_minutes > max_age_minutes
     except:
         return True  # Assume stale if can't parse
@@ -953,11 +1512,11 @@ async def get_bars_with_fallback(self, symbol, timeframe):
         bars = await self.get_bars(symbol, timeframe)
         if bars:
             return bars
-
+        
         # Fall back to alternative data sources on free tier
         logger.debug(f"Primary data unavailable for {symbol}, using fallback")
         return await self._get_iex_bars(symbol, timeframe)
-
+        
     except Exception as e:
         if 'SIP data' in str(e):
             logger.debug(f"SIP data unavailable for {symbol} (expected on free tier)")
@@ -985,20 +1544,20 @@ ERROR - Gateway initialization failed: HTTP 401: Unauthorized
 # Check API credentials
 async def diagnose_api_connection():
     print("Testing API credentials...")
-
+    
     # Test base connectivity
     try:
         response = requests.get("https://paper-api.alpaca.markets/v2/clock")
         print(f"Base connectivity: {'OK' if response.status_code == 401 else 'FAILED'}")
     except:
         print("Base connectivity: FAILED - Check internet connection")
-
+    
     # Test authentication
     headers = {
         'APCA-API-KEY-ID': os.getenv('APCA_API_KEY_ID'),
         'APCA-API-SECRET-KEY': os.getenv('APCA_API_SECRET_KEY')
     }
-
+    
     try:
         response = requests.get("https://paper-api.alpaca.markets/v2/account", headers=headers)
         if response.status_code == 200:
@@ -1029,15 +1588,15 @@ ERROR - PDT VIOLATION: Order blocked for AAPL - Pattern Day Trading rules exceed
 def explain_pdt_status(account):
     equity = float(account.equity)
     day_trade_count = account.day_trade_count
-
+    
     print(f"Account Equity: ${equity:,.2f}")
     print(f"Day Trades (5-day period): {day_trade_count}/3")
     print(f"PDT Status: {'Exempt' if equity >= 25000 else 'Subject to PDT rules'}")
-
+    
     if equity < 25000 and day_trade_count >= 3:
         print("⚠️  WARNING: Additional day trades will trigger PDT violation")
         print("   Solution: Wait for day trades to age out or increase equity to $25K")
-
+    
     return {
         'can_day_trade': equity >= 25000 or day_trade_count < 3,
         'trades_remaining': max(0, 3 - day_trade_count) if equity < 25000 else float('inf')
@@ -1097,23 +1656,23 @@ CRITICAL -    AMD: 1.0 shares, -7.0% P&L, $163.25 value
 async def verify_position_protection():
     positions = await gateway.get_all_positions()
     orders = await gateway.get_orders('open')
-
+    
     for position in positions:
         if float(position.qty) == 0:
             continue
-
+            
         symbol = position.symbol
         position_side = 'long' if float(position.qty) > 0 else 'short'
-
+        
         # Check for protective stops
         protective_orders = [
             order for order in orders
-            if order.symbol == symbol and
+            if order.symbol == symbol and 
             order.order_type in ['stop', 'stop_limit'] and
             ((position_side == 'long' and order.side == 'sell') or
              (position_side == 'short' and order.side == 'buy'))
         ]
-
+        
         if not protective_orders:
             print(f"⚠️  {symbol}: No stop loss protection found")
             # System will automatically create emergency stop
@@ -1141,23 +1700,23 @@ async def circuit_breaker_recovery_protocol():
     # Step 1: Assess current situation
     account = await gateway.get_account_safe()
     positions = await gateway.get_all_positions()
-
+    
     print("=== CIRCUIT BREAKER RECOVERY ASSESSMENT ===")
     print(f"Current Equity: ${float(account.equity):,.2f}")
     print(f"Day's P&L: ${float(account.equity) - float(account.last_equity):,.2f}")
     print(f"Total Positions: {len([p for p in positions if float(p.qty) != 0])}")
-
+    
     # Step 2: Review recent trades
     recent_orders = await gateway.get_orders('filled')
     print(f"Recent Orders: {len(recent_orders)}")
-
+    
     # Step 3: Manual decision point
     print("\n⚠️  MANUAL INTERVENTION REQUIRED")
     print("Review the situation and decide:")
     print("1. Resume trading with current settings")
-    print("2. Resume with reduced risk parameters")
+    print("2. Resume with reduced risk parameters") 
     print("3. Stop trading for the day")
-
+    
     # Reset circuit breaker only after manual review
     response = input("Enter choice (1-3): ")
     return response
@@ -1173,7 +1732,7 @@ async def run_full_system_diagnostic():
         'system_status': 'CHECKING',
         'checks': {}
     }
-
+    
     # API Connectivity
     try:
         account = await gateway.get_account_safe()
@@ -1186,7 +1745,7 @@ async def run_full_system_diagnostic():
             'status': 'FAIL',
             'details': str(e)
         }
-
+    
     # Market Data Quality
     try:
         quote = await gateway.get_latest_quote('SPY')
@@ -1200,7 +1759,7 @@ async def run_full_system_diagnostic():
             'status': 'FAIL',
             'details': str(e)
         }
-
+    
     # Risk System Status
     diagnostics['checks']['risk_systems'] = {
         'status': 'PASS',
@@ -1210,7 +1769,7 @@ async def run_full_system_diagnostic():
             'position_monitoring': 'Running'
         }
     }
-
+    
     # Overall system status
     all_checks = [check['status'] for check in diagnostics['checks'].values()]
     if any(status == 'FAIL' for status in all_checks):
@@ -1219,7 +1778,7 @@ async def run_full_system_diagnostic():
         diagnostics['system_status'] = 'WARNING'
     else:
         diagnostics['system_status'] = 'HEALTHY'
-
+    
     return diagnostics
 ```
 
@@ -1238,11 +1797,11 @@ class CustomMACDStrategy(BaseStrategy):
         super().__init__(config)
         self.name = "Custom MACD Strategy"
         self.min_confidence = 0.70
-
+    
     async def evaluate_opportunity(self, symbol, market_data):
         # Calculate MACD
         macd_line, signal_line, histogram = self.calculate_macd(market_data['bars'])
-
+        
         # Generate signals
         if macd_line[-1] > signal_line[-1] and macd_line[-2] <= signal_line[-2]:
             # Bullish crossover
@@ -1260,30 +1819,30 @@ class CustomMACDStrategy(BaseStrategy):
                 'confidence': confidence,
                 'reasoning': f"MACD bearish crossover detected for {symbol}"
             }
-
+        
         return {
             'action': 'hold',
             'confidence': 0.0,
             'reasoning': f"No clear MACD signal for {symbol}"
         }
-
+    
     def calculate_macd(self, bars, fast=12, slow=26, signal=9):
         # Implementation of MACD calculation
         closes = [bar['c'] for bar in bars]
-
+        
         # Calculate EMAs
         fast_ema = self.calculate_ema(closes, fast)
         slow_ema = self.calculate_ema(closes, slow)
-
+        
         # MACD line = fast EMA - slow EMA
         macd_line = [fast - slow for fast, slow in zip(fast_ema, slow_ema)]
-
+        
         # Signal line = EMA of MACD line
         signal_line = self.calculate_ema(macd_line, signal)
-
+        
         # Histogram = MACD - Signal
         histogram = [macd - sig for macd, sig in zip(macd_line, signal_line)]
-
+        
         return macd_line, signal_line, histogram
 ```
 
@@ -1300,13 +1859,13 @@ AVAILABLE_STRATEGIES = {
 async def initialize_strategies():
     strategies = {}
     enabled_strategies = TRADING_CONFIG.get('enabled_strategies', ['enhanced_momentum'])
-
+    
     for strategy_name in enabled_strategies:
         if strategy_name in AVAILABLE_STRATEGIES:
             strategy_class = AVAILABLE_STRATEGIES[strategy_name]
             strategies[strategy_name] = strategy_class(TRADING_CONFIG)
             logger.info(f"✅ Initialized strategy: {strategy_name}")
-
+    
     return strategies
 ```
 
@@ -1318,10 +1877,10 @@ class MultiTimeframeAnalyzer:
     def __init__(self):
         self.timeframes = ['1Min', '5Min', '15Min', '1Hour', '1Day']
         self.weights = {'1Min': 0.1, '5Min': 0.2, '15Min': 0.3, '1Hour': 0.3, '1Day': 0.1}
-
+    
     async def analyze_symbol(self, symbol):
         timeframe_signals = {}
-
+        
         for timeframe in self.timeframes:
             try:
                 bars = await self.gateway.get_bars(symbol, timeframe, limit=50)
@@ -1330,33 +1889,33 @@ class MultiTimeframeAnalyzer:
                     timeframe_signals[timeframe] = signal
             except Exception as e:
                 logger.warning(f"Failed to analyze {symbol} on {timeframe}: {e}")
-
+        
         # Combine signals with weighted average
         return self.combine_timeframe_signals(timeframe_signals)
-
+    
     def combine_timeframe_signals(self, signals):
         if not signals:
             return {'action': 'hold', 'confidence': 0.0}
-
+        
         total_weighted_confidence = 0
         total_weights = 0
         action_votes = {'buy': 0, 'sell': 0, 'hold': 0}
-
+        
         for timeframe, signal in signals.items():
             weight = self.weights.get(timeframe, 0.2)
             confidence = signal.get('confidence', 0.0)
             action = signal.get('action', 'hold')
-
+            
             total_weighted_confidence += confidence * weight
             total_weights += weight
             action_votes[action] += weight
-
+        
         # Determine consensus action
         consensus_action = max(action_votes.items(), key=lambda x: x[1])[0]
-
+        
         # Calculate final confidence
         final_confidence = total_weighted_confidence / total_weights if total_weights > 0 else 0.0
-
+        
         return {
             'action': consensus_action,
             'confidence': final_confidence,
@@ -1372,47 +1931,47 @@ class PortfolioOptimizer:
     def __init__(self, risk_config):
         self.risk_config = risk_config
         self.volatility_lookback_days = 20
-
+    
     async def calculate_optimal_position_size(self, symbol, confidence, account_equity):
         # Get volatility data
         volatility = await self.calculate_symbol_volatility(symbol)
-
+        
         # Base position size from configuration
         base_size_pct = self.risk_config['max_position_size']
-
+        
         # Adjust based on confidence
         confidence_multiplier = confidence / 0.65  # Normalize to minimum threshold
-
+        
         # Adjust based on volatility (higher volatility = smaller position)
         volatility_multiplier = 1.0 / (1.0 + volatility)
-
+        
         # Calculate final position size
         adjusted_size_pct = base_size_pct * confidence_multiplier * volatility_multiplier
-
+        
         # Apply hard limits
         max_position_value = account_equity * min(adjusted_size_pct, base_size_pct)
-
+        
         return max_position_value
-
+    
     async def calculate_symbol_volatility(self, symbol):
         try:
             # Get historical data
             bars = await self.gateway.get_bars(symbol, '1Day', limit=self.volatility_lookback_days)
-
+            
             if len(bars) < 10:
                 return 0.02  # Default volatility assumption
-
+            
             # Calculate daily returns
             closes = [float(bar['c']) for bar in bars]
             returns = [(closes[i] / closes[i-1] - 1) for i in range(1, len(closes))]
-
+            
             # Calculate standard deviation (volatility)
             mean_return = sum(returns) / len(returns)
             variance = sum((r - mean_return) ** 2 for r in returns) / len(returns)
             volatility = variance ** 0.5
-
+            
             return volatility
-
+            
         except Exception as e:
             logger.warning(f"Volatility calculation failed for {symbol}: {e}")
             return 0.02  # Default volatility
@@ -1430,36 +1989,36 @@ class FeatureEngineer:
             'rsi_14', 'macd_signal', 'bb_position',
             'market_beta', 'sector_relative_strength'
         ]
-
+    
     def create_features(self, symbol, bars, market_data):
         features = {}
         closes = [float(bar['c']) for bar in bars]
         volumes = [float(bar['v']) for bar in bars]
-
+        
         # Price momentum features
         if len(closes) >= 10:
             features['price_momentum_1d'] = (closes[-1] / closes[-2] - 1)
             features['price_momentum_5d'] = (closes[-1] / closes[-6] - 1) if len(closes) >= 6 else 0
             features['price_momentum_10d'] = (closes[-1] / closes[-11] - 1) if len(closes) >= 11 else 0
-
+        
         # Volume features
         if len(volumes) >= 20:
             avg_volume_5d = sum(volumes[-5:]) / 5
             avg_volume_20d = sum(volumes[-20:]) / 20
             features['volume_ratio_5d'] = avg_volume_5d / avg_volume_20d if avg_volume_20d > 0 else 1
             features['volume_ratio_20d'] = volumes[-1] / avg_volume_20d if avg_volume_20d > 0 else 1
-
+        
         # Technical indicators
         features['rsi_14'] = self.calculate_rsi(closes, 14) if len(closes) >= 14 else 50
         features['macd_signal'] = self.calculate_macd_signal(closes) if len(closes) >= 26 else 0
         features['bb_position'] = self.calculate_bollinger_position(closes) if len(closes) >= 20 else 0.5
-
+        
         # Market relative features
         features['market_beta'] = self.calculate_beta(symbol, closes, market_data)
         features['sector_relative_strength'] = self.calculate_sector_strength(symbol)
-
+        
         return features
-
+    
     def prepare_ml_input(self, features):
         # Normalize features for ML model
         normalized_features = []
@@ -1468,7 +2027,7 @@ class FeatureEngineer:
             # Apply feature-specific normalization
             normalized_value = self.normalize_feature(feature_name, value)
             normalized_features.append(normalized_value)
-
+        
         return normalized_features
 ```
 
@@ -1483,7 +2042,7 @@ class FeatureEngineer:
 class TradeAnalyzer:
     def __init__(self):
         self.trades = []
-
+        
     def add_trade(self, trade):
         trade_record = {
             'symbol': trade.symbol,
@@ -1501,29 +2060,29 @@ class TradeAnalyzer:
             'max_adverse': 0
         }
         self.trades.append(trade_record)
-
+    
     def analyze_performance(self):
         completed_trades = [t for t in self.trades if t['exit_price'] is not None]
-
+        
         if not completed_trades:
             return {'error': 'No completed trades to analyze'}
-
+        
         # Basic metrics
         total_trades = len(completed_trades)
         winning_trades = [t for t in completed_trades if t['pnl'] > 0]
         losing_trades = [t for t in completed_trades if t['pnl'] < 0]
-
+        
         win_rate = len(winning_trades) / total_trades
-
+        
         total_pnl = sum(t['pnl'] for t in completed_trades)
         total_gross_profit = sum(t['pnl'] for t in winning_trades)
         total_gross_loss = sum(abs(t['pnl']) for t in losing_trades)
-
+        
         avg_win = total_gross_profit / len(winning_trades) if winning_trades else 0
         avg_loss = total_gross_loss / len(losing_trades) if losing_trades else 0
-
+        
         profit_factor = total_gross_profit / total_gross_loss if total_gross_loss > 0 else float('inf')
-
+        
         return {
             'total_trades': total_trades,
             'winning_trades': len(winning_trades),
@@ -1545,13 +2104,13 @@ def calculate_drawdown_metrics(self, equity_curve):
     """Calculate maximum drawdown and related metrics"""
     if len(equity_curve) < 2:
         return {}
-
+    
     peak = equity_curve[0]
     max_drawdown = 0
     max_drawdown_duration = 0
     current_drawdown_duration = 0
     drawdown_periods = []
-
+    
     for i, equity in enumerate(equity_curve):
         if equity > peak:
             # New peak
@@ -1565,13 +2124,13 @@ def calculate_drawdown_metrics(self, equity_curve):
             drawdown = (peak - equity) / peak
             max_drawdown = max(max_drawdown, drawdown)
             max_drawdown_duration = max(max_drawdown_duration, current_drawdown_duration)
-
+    
     # Handle ongoing drawdown
     if current_drawdown_duration > 0:
         drawdown_periods.append(current_drawdown_duration)
-
+    
     avg_drawdown_duration = sum(drawdown_periods) / len(drawdown_periods) if drawdown_periods else 0
-
+    
     return {
         'max_drawdown_percent': max_drawdown * 100,
         'max_drawdown_duration_periods': max_drawdown_duration,
@@ -1589,15 +2148,15 @@ def calculate_var(self, returns, confidence_level=0.95):
     """Calculate Value at Risk at given confidence level"""
     if len(returns) < 30:
         return None  # Insufficient data
-
+    
     sorted_returns = sorted(returns)
     var_index = int((1 - confidence_level) * len(sorted_returns))
     var = sorted_returns[var_index] if var_index < len(sorted_returns) else sorted_returns[0]
-
+    
     # Expected Shortfall (Conditional VaR)
     shortfall_returns = sorted_returns[:var_index+1]
     expected_shortfall = sum(shortfall_returns) / len(shortfall_returns) if shortfall_returns else var
-
+    
     return {
         'var_95': var,
         'expected_shortfall': expected_shortfall,
@@ -1613,15 +2172,15 @@ def calculate_risk_adjusted_returns(self, returns, risk_free_rate=0.02):
     """Calculate Sharpe and Sortino ratios"""
     if len(returns) < 10:
         return {}
-
+    
     mean_return = sum(returns) / len(returns)
     annual_return = (1 + mean_return) ** 252 - 1  # Annualize assuming daily returns
-
+    
     # Sharpe Ratio
     std_dev = (sum((r - mean_return) ** 2 for r in returns) / len(returns)) ** 0.5
     annual_volatility = std_dev * (252 ** 0.5)
     sharpe_ratio = (annual_return - risk_free_rate) / annual_volatility if annual_volatility > 0 else 0
-
+    
     # Sortino Ratio (only downside deviation)
     negative_returns = [r for r in returns if r < 0]
     if negative_returns:
@@ -1630,7 +2189,7 @@ def calculate_risk_adjusted_returns(self, returns, risk_free_rate=0.02):
         sortino_ratio = (annual_return - risk_free_rate) / annual_downside_dev if annual_downside_dev > 0 else 0
     else:
         sortino_ratio = float('inf')  # No downside
-
+    
     return {
         'annual_return': annual_return,
         'annual_volatility': annual_volatility,
@@ -1647,16 +2206,16 @@ def calculate_risk_adjusted_returns(self, returns, risk_free_rate=0.02):
 def compare_strategy_performance(self):
     """Compare performance across different strategies"""
     strategy_stats = {}
-
+    
     for strategy_name in self.get_active_strategies():
         strategy_trades = [t for t in self.trades if t.get('strategy') == strategy_name]
-
+        
         if not strategy_trades:
             continue
-
+        
         # Calculate strategy-specific metrics
         strategy_returns = [t['pnl_percent'] for t in strategy_trades if t['pnl_percent'] is not None]
-
+        
         if strategy_returns:
             strategy_stats[strategy_name] = {
                 'total_trades': len(strategy_trades),
@@ -1668,7 +2227,7 @@ def compare_strategy_performance(self):
                 'sharpe_ratio': self.calculate_sharpe_ratio(strategy_returns),
                 'max_consecutive_losses': self.calculate_max_consecutive_losses(strategy_trades)
             }
-
+    
     return strategy_stats
 ```
 
@@ -1687,7 +2246,7 @@ class SecureCredentialManager:
     def __init__(self):
         self.encryption_key = self._get_or_create_key()
         self.cipher_suite = Fernet(self.encryption_key)
-
+    
     def _get_or_create_key(self):
         key_file = '.encryption_key'
         if os.path.exists(key_file):
@@ -1699,13 +2258,13 @@ class SecureCredentialManager:
                 f.write(key)
             os.chmod(key_file, 0o600)  # Read-only for owner
             return key
-
+    
     def encrypt_credential(self, credential):
         return self.cipher_suite.encrypt(credential.encode()).decode()
-
+    
     def decrypt_credential(self, encrypted_credential):
         return self.cipher_suite.decrypt(encrypted_credential.encode()).decode()
-
+    
     def get_secure_config(self):
         return {
             'alpaca_key_id': os.getenv('APCA_API_KEY_ID'),
@@ -1725,14 +2284,14 @@ class SecureLogger:
         r'secret.*',
         r'token.*'
     ]
-
+    
     def sanitize_log_message(self, message):
         """Remove sensitive information from log messages"""
         sanitized = message
         for pattern in self.SENSITIVE_PATTERNS:
             sanitized = re.sub(pattern, '[REDACTED]', sanitized, flags=re.IGNORECASE)
         return sanitized
-
+    
     def safe_log(self, level, message):
         sanitized_message = self.sanitize_log_message(message)
         getattr(logger, level.lower())(sanitized_message)
@@ -1748,22 +2307,22 @@ class SecureAPIGateway(ResilientAlpacaGateway):
         self.enforce_https = True
         self.verify_ssl = True
         self.timeout_seconds = 30
-
+    
     async def _make_secure_request(self, method, endpoint, data=None):
         if self.enforce_https and not endpoint.startswith('https://'):
             raise SecurityError("HTTPS required for all API requests")
-
+        
         ssl_context = ssl.create_default_context()
         ssl_context.check_hostname = True
         ssl_context.verify_mode = ssl.CERT_REQUIRED
-
+        
         connector = aiohttp.TCPConnector(
             ssl=ssl_context,
             limit=10,
             limit_per_host=5,
             enable_cleanup_closed=True
         )
-
+        
         async with aiohttp.ClientSession(connector=connector) as session:
             return await self._make_request_with_session(session, method, endpoint, data)
 ```
@@ -1772,7 +2331,7 @@ class SecureAPIGateway(ResilientAlpacaGateway):
 ```python
 def validate_api_request(self, request_data):
     """Validate API request for potential security issues"""
-
+    
     # Check for injection attempts
     dangerous_patterns = [
         r'<script.*?>.*?</script>',
@@ -1784,13 +2343,13 @@ def validate_api_request(self, request_data):
         r'\bunion\b.*\bselect\b',
         r'\bdrop\b.*\btable\b'
     ]
-
+    
     request_str = str(request_data).lower()
     for pattern in dangerous_patterns:
         if re.search(pattern, request_str, re.IGNORECASE):
             logger.critical(f"🚨 SECURITY ALERT: Potential injection attempt detected")
             return False
-
+    
     return True
 ```
 
@@ -1804,11 +2363,11 @@ class SecurityAwareRateLimiter:
         self.blocked_ips = set()
         self.max_requests_per_minute = 200
         self.suspicious_threshold = 50  # Requests per minute that trigger review
-
+    
     async def check_rate_limit_security(self, client_identifier):
         now = datetime.now()
         minute_ago = now - timedelta(minutes=1)
-
+        
         # Clean old requests
         if client_identifier in self.request_history:
             self.request_history[client_identifier] = [
@@ -1817,19 +2376,19 @@ class SecurityAwareRateLimiter:
             ]
         else:
             self.request_history[client_identifier] = []
-
+        
         # Count recent requests
         recent_requests = len(self.request_history[client_identifier])
-
+        
         # Security checks
         if recent_requests > self.max_requests_per_minute:
             logger.critical(f"🚨 SECURITY: Rate limit exceeded by {client_identifier}")
             self.blocked_ips.add(client_identifier)
             return False
-
+        
         if recent_requests > self.suspicious_threshold:
             logger.warning(f"⚠️ SECURITY: Suspicious request rate from {client_identifier}")
-
+        
         # Record this request
         self.request_history[client_identifier].append(now)
         return True
@@ -1844,30 +2403,30 @@ class SecureDataStore:
         self.cipher = Fernet(encryption_key)
         self.data_dir = os.path.join(os.path.expanduser('~'), '.trading_system_secure')
         self._ensure_secure_directory()
-
+    
     def _ensure_secure_directory(self):
         if not os.path.exists(self.data_dir):
             os.makedirs(self.data_dir)
             os.chmod(self.data_dir, 0o700)  # Owner only
-
+    
     def store_encrypted_data(self, filename, data):
         file_path = os.path.join(self.data_dir, filename)
         encrypted_data = self.cipher.encrypt(json.dumps(data).encode())
-
+        
         with open(file_path, 'wb') as f:
             f.write(encrypted_data)
-
+        
         os.chmod(file_path, 0o600)  # Owner read/write only
-
+    
     def load_encrypted_data(self, filename):
         file_path = os.path.join(self.data_dir, filename)
-
+        
         if not os.path.exists(file_path):
             return None
-
+        
         with open(file_path, 'rb') as f:
             encrypted_data = f.read()
-
+        
         try:
             decrypted_data = self.cipher.decrypt(encrypted_data)
             return json.loads(decrypted_data.decode())
@@ -1901,7 +2460,7 @@ This comprehensive wiki provides everything needed to understand, deploy, and ma
 ### Support and Resources
 
 - **GitHub Repository**: Source code, issues, and community discussions
-- **Documentation**: Comprehensive guides and API references
+- **Documentation**: Comprehensive guides and API references  
 - **Best Practices**: Proven configurations and strategies
 - **Security Updates**: Regular patches and security improvements
 
